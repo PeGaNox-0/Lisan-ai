@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lisan AI</string>
+    <string name="app_tagline">Offline Specialized AI Translation</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_translator">Translate</string>
+    <string name="nav_documents">Documents</string>
+    <string name="nav_dictionary">Glossary</string>
+    <string name="nav_history">History</string>
+    <string name="nav_models">Models</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_open_models">Open Model Management</string>
+    <string name="cd_open_settings">Open Settings</string>
+
+    <!-- Status Badges -->
+    <string name="badge_offline_only">Offline-First</string>
+
+    <!-- Home -->
+    <string name="home_hero_title">Contextual Translation,\nEntirely On-Device.</string>
+    <string name="home_hero_subtitle">Specialized offline translation for Arabic, Turkish, and English across religious and journalistic domains.</string>
+    <string name="home_quick_translate_title">Quick Translation</string>
+    <string name="home_quick_translate_hint">Tap to open translator with your selected pair &amp; domain</string>
+    <string name="home_action_translator">Start Translating</string>
+    <string name="home_action_documents">Documents &amp; OCR</string>
+    <string name="home_action_documents_sub">Import PDF, DOCX, or scanned pages locally</string>
+    <string name="home_section_languages">Direct Language Pairs</string>
+    <string name="home_section_domains">Specialized Domains</string>
+    <string name="home_section_recent">Recent Translations</string>
+    <string name="home_recent_empty_title">No local translations yet</string>
+    <string name="home_recent_empty_body">Save translations from the Translator screen to search, favorite, or reopen them offline from this device.</string>
+    <string name="badge_local_db_active">Local Room DB</string>
+    <string name="domain_general_short">General</string>
+    <string name="domain_general_guardrail">Standard offline translation with structural number, date, URL, and email preservation.</string>
+    <string name="domain_religious_short">Religious</string>
+    <string name="domain_news_short">News</string>
+    <string name="domain_religious_title">Religious &amp; Islamic Texts</string>
+    <string name="domain_religious_desc">Quranic commentary, Hadith, Tafsir, Fiqh, and Aqeedah with strict reference preservation.</string>
+    <string name="domain_news_title">News &amp; Journalism</string>
+    <string name="domain_news_desc">Politics, economics, diplomacy, and military reporting with neutral factual fidelity.</string>
+    <string name="domain_religious_guardrail">Preserves theological nuance, verse &amp; hadith references. Never invents sources or fatwas.</string>
+    <string name="domain_news_guardrail">Neutral journalistic tone. Preserves names, titles, figures, dates &amp; attribution.</string>
+
+    <!-- Phase 4 Terminology & Validation -->
+    <string name="preserve_quotations_label">Preserve Quotations</string>
+    <string name="insights_panel_title">Domain Analysis &amp; Terminology</string>
+    <string name="insights_terms_count">%1$d terms</string>
+    <string name="insights_spans_count">%1$d protected</string>
+    <string name="insights_inspect_button">Inspect Terms</string>
+    <string name="insights_sheet_title">Terminology Inspector</string>
+    <string name="insights_sheet_subtitle">Terminology guides contextual review and validation. It is never applied via blind global replacement.</string>
+    <string name="insights_override_label">Preferred override</string>
+    <string name="insights_save_override">Save Preference</string>
+    <string name="insights_reset_override">Reset</string>
+    <string name="insights_definition_label">Context note</string>
+    <string name="insights_empty_terms">No glossary terms detected in the current text for this domain and language pair.</string>
+    <string name="warnings_panel_title">Validation Warnings</string>
+    <string name="latency_breakdown_format">prep %1$d ms • infer %2$d ms • post %3$d ms</string>
+    <string name="msg_override_saved">Terminology preference saved</string>
+
+    <!-- Languages -->
+    <string name="lang_arabic">Arabic</string>
+    <string name="lang_arabic_native">العربية</string>
+    <string name="lang_turkish">Turkish</string>
+    <string name="lang_turkish_native">Türkçe</string>
+    <string name="lang_english">English</string>
+    <string name="lang_english_native">English</string>
+    <string name="lang_rtl_badge">RTL</string>
+    <string name="lang_ltr_badge">LTR</string>
+    <string name="picker_source_title">Select Source Language</string>
+    <string name="picker_target_title">Select Target Language</string>
+    <string name="cd_swap_languages">Swap source and target languages</string>
+
+    <!-- Translator -->
+    <string name="translator_screen_title">Translator</string>
+    <string name="translator_input_label">Source Text</string>
+    <string name="translator_output_label">Translation Output</string>
+    <string name="translator_input_placeholder_ar">أدخل النص العربي للترجمة…</string>
+    <string name="translator_input_placeholder_tr">Çevirmek için Türkçe metni girin…</string>
+    <string name="translator_input_placeholder_en">Enter English text to translate…</string>
+    <string name="translator_translate_button">Translate Offline</string>
+    <string name="translator_engine_notice_title">Offline Translation Model Not Ready</string>
+    <string name="translator_engine_notice_body">Open Model Management to download or import Gemma 4 E4B-it (~3.65 GB) or SMaLL-100 (~585 MB). Domain analysis, terminology matching, and protected-span detection remain fully active.</string>
+    <string name="translator_output_idle_title">Ready for On-Device Inference</string>
+    <string name="translator_output_idle_body">Select a direct language pair and domain mode above. No text is ever sent over the network.</string>
+    <string name="translator_inspect_models">Inspect Model Audit</string>
+    <string name="translator_counts_format">%1$d words • %2$d chars</string>
+    <string name="cd_paste">Paste from clipboard</string>
+    <string name="cd_clear">Clear text</string>
+    <string name="cd_copy">Copy translation</string>
+    <string name="cd_share">Share translation</string>
+    <string name="cd_save_history">Save to local history</string>
+    <string name="msg_pasted">Pasted from clipboard</string>
+    <string name="msg_clipboard_empty">Clipboard is empty</string>
+    <string name="msg_cleared">Input cleared</string>
+    <string name="msg_copied">Copied to clipboard</string>
+    <string name="msg_enter_text_first">Enter text before translating</string>
+    <string name="msg_no_output_yet">No translated output available yet</string>
+
+    <!-- Phase 5 Dictionary & History -->
+    <string name="dictionary_screen_title">Terminology &amp; Glossary</string>
+    <string name="dictionary_search_hint">Search terms or translations…</string>
+    <string name="dictionary_filter_all">All</string>
+    <string name="dictionary_add_term">Add Term</string>
+    <string name="dictionary_edit_term">Edit Term</string>
+    <string name="dictionary_term_label">Original Term</string>
+    <string name="dictionary_translation_label">Preferred Translation</string>
+    <string name="dictionary_definition_label">Definition / Context Note</string>
+    <string name="dictionary_save_button">Save Term</string>
+    <string name="dictionary_empty_title">No matching terms</string>
+    <string name="dictionary_empty_body">Try another filter or add a custom glossary entry locally.</string>
+    <string name="dictionary_custom_badge">Custom</string>
+    <string name="dictionary_dup_error">A matching term already exists for this pair and domain.</string>
+    <string name="dictionary_saved_msg">Term saved to local glossary</string>
+    <string name="dictionary_deleted_msg">Custom term deleted</string>
+    <string name="cd_export_json">Export as JSON</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_edit_item">Edit item</string>
+    <string name="history_screen_title">Translation History</string>
+    <string name="history_search_hint">Search saved translations…</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_favorites">Favorites</string>
+    <string name="history_empty_title">No saved translations yet</string>
+    <string name="history_empty_body">Save translations from the Translator screen to search, favorite, or reopen them offline.</string>
+    <string name="history_saved_msg">Saved to local history</string>
+    <string name="history_deleted_msg">Translation removed from history</string>
+    <string name="cd_favorite_toggle">Toggle favorite</string>
+    <string name="cd_reopen_translation">Reopen in translator</string>
+
+    <!-- Phase 6 Documents & OCR -->
+    <string name="documents_screen_title">Documents &amp; OCR</string>
+    <string name="documents_screen_subtitle">Import PDF, DOCX, TXT, Markdown, or images offline with chunked progress tracking.</string>
+    <string name="documents_import_file">Import File</string>
+    <string name="documents_scan_image">Scan Image</string>
+    <string name="documents_ocr_notice_title">Offline OCR Script Support</string>
+    <string name="documents_ocr_notice_body">Bundled ML Kit OCR supports Turkish and English (Latin script) completely offline. Digital Arabic PDF/DOCX/TXT work directly; Arabic scanned-image OCR requires an external Arabic OCR pack.</string>
+    <string name="documents_model_notice_title">Translation Model Not Loaded</string>
+    <string name="documents_model_notice_body">Extraction, OCR, and chunk planning work now. Tap here to load Gemma 4 E4B-it or SMaLL-100 before running chunk translation.</string>
+    <string name="documents_library_title">Local Queue (%1$d)</string>
+    <string name="documents_empty_title">No imported documents yet</string>
+    <string name="documents_empty_body">Use Import File or Scan Image above to process documents privately on this device.</string>
+    <string name="documents_chunks_format">%1$d / %2$d chunks</string>
+    <string name="documents_warnings_format">%1$d warnings</string>
+    <string name="documents_tab_extracted">Extracted</string>
+    <string name="documents_tab_translated">Translated</string>
+    <string name="documents_no_extracted_text">No selectable text extracted yet.</string>
+    <string name="documents_no_translated_text">Document has not been translated yet.</string>
+    <string name="documents_close">Close</string>
+    <string name="documents_export_button">Export Text</string>
+    <string name="cd_preview_document">Preview document text</string>
+    <string name="cd_run_ocr">Run local Latin OCR</string>
+    <string name="cd_translate_document">Translate document chunks</string>
+    <string name="cd_cancel_translation">Pause document translation</string>
+    <string name="cd_export_document">Export document text</string>
+
+    <!-- Models -->
+    <string name="models_screen_title">Model Management</string>
+    <string name="models_engine_selector_label">Active Translation Engine</string>
+    <string name="models_engine_gemma4">Gemma 4 E4B-it</string>
+    <string name="models_engine_small100">SMaLL-100 INT8</string>
+    <string name="models_gemma4_section">Gemma 4 E4B-it (LiteRT-LM)</string>
+    <string name="models_gemma4_badge">Primary • Apache 2.0</string>
+    <string name="models_gemma4_hint">Google AI Edge LiteRT-LM on-device LLM with prompt-level domain rules and glossary injection for AR ↔ TR ↔ EN.</string>
+    <string name="models_gemma4_download_button">Download &amp; Activate (~3.65 GB)</string>
+    <string name="models_gemma4_import_button">Import .litertlm File (Offline)</string>
+    <string name="models_gemma4_source_meta">Source: litert-community/gemma-4-E4B-it-litert-lm (Apache-2.0) • ~3.65 GB</string>
+    <string name="models_gemma4_source_note">Use Wi-Fi and ensure ~4+ GB free storage (8+ GB RAM recommended). Translation runs 100% offline afterward with GPU acceleration and automatic CPU fallback.</string>
+    <string name="models_gemma4_backend_label">Compute Backend</string>
+    <string name="models_gemma4_backend_auto">Auto (GPU → CPU)</string>
+    <string name="models_gemma4_backend_cpu">CPU Only</string>
+    <string name="models_gemma4_delete_button">Delete Model</string>
+    <string name="models_gemma4_delete_title">Delete Gemma 4 E4B-it?</string>
+    <string name="models_gemma4_delete_body">This removes the local gemma-4-E4B-it.litertlm file (~3.65 GB) from device storage. You can download or import it again anytime.</string>
+    <string name="models_gemma4_delete_confirm">Delete</string>
+    <string name="models_gemma4_installed_size">Installed bundle: %1$.2f GB</string>
+    <string name="models_gemma4_download_progress">%1$s • %2$.2f / %3$.2f GB (%4$d%%)</string>
+    <string name="models_gemma4_audit_title">Gemma 4 E4B-it (LiteRT-LM)</string>
+    <string name="models_gemma4_audit_meta">License: Apache-2.0 • On-device LLM (~3.65 GB) • GPU/CPU</string>
+    <string name="models_gemma4_audit_note">Primary translation engine with instruction-tuned quality for Religious &amp; News texts and direct glossary/override prompt injection.</string>
+    <string name="models_audit_header">Model License &amp; Engine Audit</string>
+    <string name="models_small100_title">SMaLL-100 (alirezamsh/small100)</string>
+    <string name="models_small100_meta">License: MIT • M2M-100 Seq2Seq (~333M) • SentencePiece BPE</string>
+    <string name="models_small100_note">Lightweight fallback (~585 MB INT8 ONNX). Fast on low-RAM devices, lower nuance than Gemma 4 E4B-it.</string>
+    <string name="models_nllb_title">NLLB-200 Distilled 600M</string>
+    <string name="models_nllb_meta">License: CC-BY-NC-4.0 • Non-Commercial Only</string>
+    <string name="models_nllb_note">Secondary evaluation candidate only. Restricts commercial redistribution and requires attribution to Meta AI.</string>
+    <string name="models_status_not_bundled">Not Installed</string>
+    <string name="models_status_verified_license">License Verified</string>
+    <string name="models_runtime_section">ONNX Runtime Engine (SMaLL-100)</string>
+    <string name="models_status_ready">Runtime Ready</string>
+    <string name="models_status_initializing">Initializing…</string>
+    <string name="models_status_error">Engine Error</string>
+    <string name="models_import_button">Import Model Folder (Offline)</string>
+    <string name="models_import_hint">Download directly from Hugging Face (~585 MB) for automatic setup, or import a prepared local package folder offline via Storage Access Framework.</string>
+    <string name="models_download_section_title">One-Tap Direct Download</string>
+    <string name="models_download_source_meta">Source: PEWTER/small100-onnx-int8 (Apache-2.0) • ~585 MB</string>
+    <string name="models_download_source_note">Downloads encoder.onnx, decoder.onnx, and tokenizer.json directly, builds vocab.json and SHA-256 checksums, and activates the engine automatically. Use Wi-Fi for the download; translation stays 100% offline afterward.</string>
+    <string name="models_download_button">Download &amp; Activate (~585 MB)</string>
+    <string name="models_download_cancel">Cancel Download</string>
+    <string name="models_download_progress_format">File %1$d/%2$d: %3$s • %4$d / %5$d MB (%6$d%%)</string>
+    <string name="models_download_done">Model downloaded, verified, and activated.</string>
+    <string name="models_download_cancelled">Download cancelled. Temporary files cleared.</string>
+    <string name="models_init_button">Initialize Runtime</string>
+    <string name="models_verify_button">Verify SHA-256</string>
+    <string name="models_release_button">Release Session</string>
+    <string name="models_metrics_title">Performance Metrics</string>
+    <string name="models_metrics_provider">Execution Provider</string>
+    <string name="models_metrics_init">Init Time</string>
+    <string name="models_metrics_latency">Last Latency</string>
+    <string name="models_metrics_tps">Throughput</string>
+    <string name="models_integrity_ok">Integrity verified (SHA-256 match)</string>
+    <string name="models_integrity_fail">Integrity verification failed</string>
+    <string name="translator_translating">Running local on-device inference…</string>
+    <string name="translator_cancel_button">Cancel</string>
+    <string name="translator_engine_ready_badge">Local AI Ready</string>
+    <string name="translator_metrics_format">%1$d ms • model v%2$s</string>
+
+    <!-- Settings -->
+    <string name="settings_screen_title">Settings &amp; Privacy</string>
+    <string name="settings_app_id_label">Application ID</string>
+    <string name="settings_app_id_value">org.lisanai.app</string>
+    <string name="settings_license_label">Source Code License</string>
+    <string name="settings_license_value">Apache License 2.0</string>
+    <string name="settings_privacy_label">Network Policy</string>
+    <string name="settings_privacy_value">All translation, OCR, history, and glossary stay 100% local. Internet permission is used only for optional user-initiated model downloads.</string>
+    <string name="settings_sdk_label">Android Compatibility</string>
+    <string name="settings_sdk_value">minSdk 26 (Android 8.0+)</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_roadmap_label">Release Version</string>
+    <string name="settings_roadmap_value">v1.0.0 — Offline-First Production Release</string>
+    <string name="settings_storage_title">On-Device Storage &amp; Privacy</string>
+    <string name="settings_clear_history">Clear History</string>
+    <string name="settings_clear_history_dialog_title">Clear translation history?</string>
+    <string name="settings_clear_history_dialog_body">This permanently removes all saved translations from this device. Custom glossary entries and imported documents are kept.</string>
+    <string name="settings_clear_history_confirm">Clear All</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_oss_label">Core Libraries &amp; Model Licenses</string>
+    <string name="settings_oss_value">LiteRT-LM &amp; Gemma 4 E4B-it (Apache 2.0) • ONNX Runtime (MIT) • Apache PDFBox-Android (Apache 2.0) • Room &amp; Compose (Apache 2.0) • ML Kit Latin OCR (Bundled Offline) • SMaLL-100 fallback (MIT) • NLLB-200 note (CC-BY-NC-4.0 non-commercial only)</string>
+
+    <!-- Accessibility -->
+    <string name="cd_app_logo">Lisan AI emblem</string>
+    <string name="cd_status_ready">Ready</string>
+    <string name="cd_status_pending">Scheduled for upcoming phase</string>
+    <string name="cd_open_domain_religious">Translate in Religious &amp; Islamic Texts mode</string>
+    <string name="cd_open_domain_news">Translate in News &amp; Journalism mode</string>
+</resources>

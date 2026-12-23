@@ -1,0 +1,70 @@
+{
+  "datasetVersion": "0.1.0-starter",
+  "note": "Initial smoke-test evaluation fixtures spanning all 6 AR/TR/EN directions across Religious and News domains. Replace/expand with the 400-item human-reviewed benchmark before publishing quality claims.",
+  "samples": [
+    {
+      "id": "rel_ar_tr_01",
+      "domain": "religious",
+      "sourceLang": "ar",
+      "targetLang": "tr",
+      "source": "يُعد الاجتهاد في الفقه الإسلامي أساسًا لفهم مقاصد الشريعة (2:255).",
+      "reference": "İslam fıkhında içtihat, makâsıdü'ş-şerîayı anlamanın temelidir (2:255)."
+    },
+    {
+      "id": "rel_ar_en_01",
+      "domain": "religious",
+      "sourceLang": "ar",
+      "targetLang": "en",
+      "source": "يهتم علم الحديث بدراسة الإسناد لتمييز الحديث الصحيح.",
+      "reference": "Hadith science examines the isnad to distinguish an authentic hadith."
+    },
+    {
+      "id": "rel_tr_ar_01",
+      "domain": "religious",
+      "sourceLang": "tr",
+      "targetLang": "ar",
+      "source": "İslam hukukunda içtihat kavramı önemli bir yere sahiptir.",
+      "reference": "يحتل مفهوم الاجتهاد مكانة مهمة في الفقه الإسلامي."
+    },
+    {
+      "id": "rel_tr_en_01",
+      "domain": "religious",
+      "sourceLang": "tr",
+      "targetLang": "en",
+      "source": "Bu eser klasik tefsir geleneğini açıklamaktadır.",
+      "reference": "This work explains the classical tafsir tradition."
+    },
+    {
+      "id": "news_ar_tr_01",
+      "domain": "news",
+      "sourceLang": "ar",
+      "targetLang": "tr",
+      "source": "بحسب مجلس الأمن، قد تشمل الاتفاقية وقف إطلاق النار بنسبة 100% في 2026-12-20.",
+      "reference": "Güvenlik Konseyi'ne göre anlaşma, 2026-12-20 tarihinde %100 ateşkesi içerebilir."
+    },
+    {
+      "id": "news_ar_en_01",
+      "domain": "news",
+      "sourceLang": "ar",
+      "targetLang": "en",
+      "source": "وفقًا لوزارة الخارجية، ارتفع معدل التضخم إلى 4.5% هذا العام.",
+      "reference": "According to the Ministry of Foreign Affairs, the inflation rate rose to 4.5% this year."
+    },
+    {
+      "id": "news_en_ar_01",
+      "domain": "news",
+      "sourceLang": "en",
+      "targetLang": "ar",
+      "source": "The UN Security Council reportedly discussed economic sanctions and a ceasefire.",
+      "reference": "أفادت تقارير أن مجلس الأمن ناقش عقوبات اقتصادية ووقف إطلاق النار."
+    },
+    {
+      "id": "news_en_tr_01",
+      "domain": "news",
+      "sourceLang": "en",
+      "targetLang": "tr",
+      "source": "Diplomatic sources say the ceasefire could take effect on 2026-12-20.",
+      "reference": "Diplomatik kaynaklar, ateşkesin 2026-12-20 tarihinde yürürlüğe girebileceğini söylüyor."
+    }
+  ]
+}

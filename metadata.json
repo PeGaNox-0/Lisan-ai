@@ -1,0 +1,6 @@
+{
+  "name": "Lisan AI",
+  "description": "Offline-first specialized AI translation platform for religious and journalistic texts in Arabic, Turkish, and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
