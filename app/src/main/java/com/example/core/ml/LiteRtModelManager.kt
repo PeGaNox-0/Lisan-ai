@@ -70,7 +70,9 @@ sealed interface LiteRtTransferState {
  * - Validates file size and writes `litert_metadata.json` atomically before activating.
  */
 class LiteRtModelManager(
-    private val context: Context
+    private val context: Context,
+    private val defaultSpec: LiteRtModelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT,
+    private val storageSubDir: String = "active"
 ) {
     private val _transferState = MutableStateFlow<LiteRtTransferState>(LiteRtTransferState.Idle)
     val transferState: StateFlow<LiteRtTransferState> = _transferState.asStateFlow()
@@ -79,15 +81,15 @@ class LiteRtModelManager(
         get() = File(context.filesDir, "models/litertlm")
 
     private val activeDir: File
-        get() = File(baseDir, "active")
+        get() = File(baseDir, storageSubDir)
 
     private val stagingDir: File
-        get() = File(baseDir, "staging")
+        get() = File(baseDir, "${storageSubDir}_staging")
 
     private val metadataFile: File
         get() = File(activeDir, METADATA_FILE_NAME)
 
-    fun resolveActiveModelFile(spec: LiteRtModelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT): File? {
+    fun resolveActiveModelFile(spec: LiteRtModelSpec = defaultSpec): File? {
         val meta = readMetadata(metadataFile)
         val fileName = meta?.optString("fileName", spec.fileName)?.takeIf { it.isNotBlank() }
             ?: spec.fileName
@@ -105,7 +107,7 @@ class LiteRtModelManager(
         return if (meta != null) {
             metadataFromJson(meta)
         } else {
-            val spec = RemoteModelCatalog.GEMMA_4_E4B_IT
+            val spec = defaultSpec
             ModelMetadataInfo(
                 id = spec.id,
                 displayName = spec.displayName,
@@ -121,7 +123,7 @@ class LiteRtModelManager(
     fun getInstalledSizeBytes(): Long = resolveActiveModelFile()?.length() ?: 0L
 
     suspend fun downloadAndInstall(
-        spec: LiteRtModelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT
+        spec: LiteRtModelSpec = defaultSpec
     ): Result<ModelMetadataInfo> = withContext(Dispatchers.IO) {
         val stage = stagingDir
         try {
@@ -133,9 +135,10 @@ class LiteRtModelManager(
                 throw IllegalStateException(
                     String.format(
                         java.util.Locale.US,
-                        "Not enough free storage space (%.2f GB available, ~%.2f GB recommended for Gemma 4 E4B-it).",
+                        "Not enough free storage space (%.2f GB available, ~%.2f GB recommended for %s).",
                         freeGb,
-                        reqGb
+                        reqGb,
+                        spec.displayName
                     )
                 )
             }
@@ -179,7 +182,7 @@ class LiteRtModelManager(
 
     suspend fun importModelFromFileUri(
         uri: Uri,
-        spec: LiteRtModelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT
+        spec: LiteRtModelSpec = defaultSpec
     ): Result<ModelMetadataInfo> = withContext(Dispatchers.IO) {
         val stage = stagingDir
         try {

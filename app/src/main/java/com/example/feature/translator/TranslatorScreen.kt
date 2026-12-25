@@ -545,7 +545,7 @@ fun TranslatorScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         when {
-                            state.isTranslating -> {
+                            state.isTranslating && state.outputText.isBlank() -> {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -577,6 +577,23 @@ fun TranslatorScreen(
                                             .padding(vertical = 8.dp)
                                             .testTag("translator_output_text")
                                     )
+                                }
+                                if (state.isTranslating) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.translator_translating),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 state.lastLatencyBreakdown?.let { breakdown ->
                                     Spacer(modifier = Modifier.height(8.dp))

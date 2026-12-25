@@ -43,7 +43,7 @@ googleid = "1.1.1"
 onnxruntimeAndroid = "1.22.0"
 pdfboxAndroid = "2.0.27.0"
 mlkitTextRecognition = "16.0.1"
-litertlmAndroid = "0.18.0"
+litertlmAndroid = "0.21.0"
 
 
 [libraries]

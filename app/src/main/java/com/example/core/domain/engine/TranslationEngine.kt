@@ -20,5 +20,14 @@ interface TranslationEngine {
 
     suspend fun translate(request: TranslationRequest): Result<TranslationResult>
 
+    /**
+     * Optional streaming entry point emitting progressive partial text while preserving
+     * compatibility with non-streaming engines (which simply invoke [translate]).
+     */
+    suspend fun translateStreaming(
+        request: TranslationRequest,
+        onPartialText: (String) -> Unit
+    ): Result<TranslationResult> = translate(request)
+
     suspend fun release()
 }

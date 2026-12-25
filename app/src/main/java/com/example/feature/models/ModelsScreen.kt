@@ -79,7 +79,7 @@ fun ModelsScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            viewModel.importGemma4FromFileUri(uri)
+            viewModel.importActiveLiteRtFromFileUri(uri)
         }
     }
 
@@ -143,6 +143,12 @@ fun ModelsScreen(
                             modifier = Modifier.testTag("models_engine_gemma4_chip")
                         )
                         FilterChip(
+                            selected = state.selectedEngine == EngineType.GEMMA4_E2B_LITERT,
+                            onClick = { viewModel.selectEngine(EngineType.GEMMA4_E2B_LITERT) },
+                            label = { Text(stringResource(R.string.models_engine_gemma4_e2b)) },
+                            modifier = Modifier.testTag("models_engine_gemma4_e2b_chip")
+                        )
+                        FilterChip(
                             selected = state.selectedEngine == EngineType.SMALL100_ONNX,
                             onClick = { viewModel.selectEngine(EngineType.SMALL100_ONNX) },
                             label = { Text(stringResource(R.string.models_engine_small100)) },
@@ -153,17 +159,19 @@ fun ModelsScreen(
             }
         }
 
-        if (state.selectedEngine == EngineType.GEMMA4_LITERT) {
+        if (state.selectedEngine == EngineType.GEMMA4_LITERT ||
+            state.selectedEngine == EngineType.GEMMA4_E2B_LITERT
+        ) {
             item {
                 Gemma4EngineCard(
                     state = state,
-                    onDownloadClick = viewModel::downloadAndActivateGemma4,
-                    onCancelTransfer = viewModel::cancelGemmaTransfer,
+                    onDownloadClick = viewModel::downloadAndActivateActiveLiteRt,
+                    onCancelTransfer = viewModel::cancelActiveLiteRtTransfer,
                     onImportFileClick = { litertFilePickerLauncher.launch(arrayOf("*/*")) },
                     onBackendModeChange = viewModel::setGemmaBackendMode,
                     onInitializeClick = viewModel::initializeRuntime,
                     onReleaseClick = viewModel::releaseRuntime,
-                    onDeleteClick = viewModel::deleteGemma4Model,
+                    onDeleteClick = viewModel::deleteActiveLiteRtModel,
                     statusBadge = { RuntimeStatusBadge(status = it) }
                 )
             }
@@ -528,6 +536,15 @@ fun ModelsScreen(
                 title = stringResource(R.string.models_gemma4_audit_title),
                 meta = stringResource(R.string.models_gemma4_audit_meta),
                 note = stringResource(R.string.models_gemma4_audit_note),
+                isPermissive = true
+            )
+        }
+
+        item {
+            ModelAuditCard(
+                title = stringResource(R.string.models_gemma4_e2b_audit_title),
+                meta = stringResource(R.string.models_gemma4_e2b_audit_meta),
+                note = stringResource(R.string.models_gemma4_e2b_audit_note),
                 isPermissive = true
             )
         }

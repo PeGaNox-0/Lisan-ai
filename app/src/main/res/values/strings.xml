@@ -159,11 +159,13 @@
     <string name="models_screen_title">Model Management</string>
     <string name="models_engine_selector_label">Active Translation Engine</string>
     <string name="models_engine_gemma4">Gemma 4 E4B-it</string>
+    <string name="models_engine_gemma4_e2b">Gemma 4 E2B-it (Fast)</string>
     <string name="models_engine_small100">SMaLL-100 INT8</string>
     <string name="models_gemma4_section">Gemma 4 E4B-it (LiteRT-LM)</string>
     <string name="models_gemma4_badge">Primary • Apache 2.0</string>
     <string name="models_gemma4_hint">Google AI Edge LiteRT-LM on-device LLM with prompt-level domain rules and glossary injection for AR ↔ TR ↔ EN.</string>
     <string name="models_gemma4_download_button">Download &amp; Activate (~3.65 GB)</string>
+    <string name="models_gemma4_redownload_button">Re-download Model (~3.65 GB)</string>
     <string name="models_gemma4_import_button">Import .litertlm File (Offline)</string>
     <string name="models_gemma4_source_meta">Source: litert-community/gemma-4-E4B-it-litert-lm (Apache-2.0) • ~3.65 GB</string>
     <string name="models_gemma4_source_note">Use Wi-Fi and ensure ~4+ GB free storage (8+ GB RAM recommended). Translation runs 100% offline afterward with GPU acceleration and automatic CPU fallback.</string>
@@ -178,7 +180,10 @@
     <string name="models_gemma4_download_progress">%1$s • %2$.2f / %3$.2f GB (%4$d%%)</string>
     <string name="models_gemma4_audit_title">Gemma 4 E4B-it (LiteRT-LM)</string>
     <string name="models_gemma4_audit_meta">License: Apache-2.0 • On-device LLM (~3.65 GB) • GPU/CPU</string>
-    <string name="models_gemma4_audit_note">Primary translation engine with instruction-tuned quality for Religious &amp; News texts and direct glossary/override prompt injection.</string>
+    <string name="models_gemma4_audit_note">Highest-quality engine for Religious &amp; News texts with direct glossary/override prompt injection. Best on 8+ GB RAM phones.</string>
+    <string name="models_gemma4_e2b_audit_title">Gemma 4 E2B-it (LiteRT-LM • Fast)</string>
+    <string name="models_gemma4_e2b_audit_meta">License: Apache-2.0 • On-device LLM (~2.58 GB) • GPU/CPU</string>
+    <string name="models_gemma4_e2b_audit_note">Roughly 1.5–2× faster than E4B-it with lower RAM usage (~6 GB RAM recommended). Ideal for quick daily translations.</string>
     <string name="models_audit_header">Model License &amp; Engine Audit</string>
     <string name="models_small100_title">SMaLL-100 (alirezamsh/small100)</string>
     <string name="models_small100_meta">License: MIT • M2M-100 Seq2Seq (~333M) • SentencePiece BPE</string>
@@ -201,6 +206,7 @@
     <string name="models_download_cancel">Cancel Download</string>
     <string name="models_download_progress_format">File %1$d/%2$d: %3$s • %4$d / %5$d MB (%6$d%%)</string>
     <string name="models_download_done">Model downloaded, verified, and activated.</string>
+    <string name="models_download_saved_pending_init">Model file saved locally. Tap Initialize Runtime to start it.</string>
     <string name="models_download_cancelled">Download cancelled. Temporary files cleared.</string>
     <string name="models_init_button">Initialize Runtime</string>
     <string name="models_verify_button">Verify SHA-256</string>

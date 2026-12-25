@@ -15,13 +15,14 @@ import com.example.core.ml.LiteRtModelManager
 import com.example.core.ml.ModelDownloader
 import com.example.core.ml.OnnxModelManager
 import com.example.core.ml.OnnxTranslationEngine
+import com.example.core.ml.RemoteModelCatalog
 import com.example.core.ml.SwitchingTranslationEngine
 import com.example.core.translation.DomainTranslationPipeline
 import java.io.File
 
 /**
  * Lightweight dependency container using constructor injection.
- * Wires local Room persistence, offline document/OCR processing, LiteRT-LM (Gemma 4 E4B-it),
+ * Wires local Room persistence, offline document/OCR processing, LiteRT-LM (Gemma 4 E4B-it & E2B-it),
  * ONNX Runtime (SMaLL-100 fallback), and optional user-initiated model downloading.
  */
 class LisanServiceLocator private constructor(appContext: Context) {
@@ -33,14 +34,37 @@ class LisanServiceLocator private constructor(appContext: Context) {
     val modelDownloader: ModelDownloader = ModelDownloader(appContext, modelManager)
     val onnxTranslationEngine: OnnxTranslationEngine = OnnxTranslationEngine(modelManager)
 
-    val liteRtModelManager: LiteRtModelManager = LiteRtModelManager(appContext)
-    val liteRtGemmaEngine: LiteRtGemmaEngine = LiteRtGemmaEngine(appContext, liteRtModelManager)
+    // E4B-it keeps "active" storage slot so existing user downloads stay untouched.
+    val liteRtModelManager: LiteRtModelManager = LiteRtModelManager(
+        context = appContext,
+        defaultSpec = RemoteModelCatalog.GEMMA_4_E4B_IT,
+        storageSubDir = "active"
+    )
+    val liteRtGemmaEngine: LiteRtGemmaEngine = LiteRtGemmaEngine(
+        context = appContext,
+        modelManager = liteRtModelManager,
+        modelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT
+    )
+
+    // E2B-it uses a separate storage slot so both Gemma 4 models can be installed side-by-side.
+    val liteRtE2bModelManager: LiteRtModelManager = LiteRtModelManager(
+        context = appContext,
+        defaultSpec = RemoteModelCatalog.GEMMA_4_E2B_IT,
+        storageSubDir = "gemma-4-e2b-it"
+    )
+    val liteRtE2bEngine: LiteRtGemmaEngine = LiteRtGemmaEngine(
+        context = appContext,
+        modelManager = liteRtE2bModelManager,
+        modelSpec = RemoteModelCatalog.GEMMA_4_E2B_IT
+    )
 
     val translationEngine: SwitchingTranslationEngine = SwitchingTranslationEngine(
         gemmaEngine = liteRtGemmaEngine,
         onnxEngine = onnxTranslationEngine,
         gemmaMetrics = liteRtGemmaEngine.metrics,
         onnxMetrics = onnxTranslationEngine.metrics,
+        gemmaE2bEngine = liteRtE2bEngine,
+        gemmaE2bMetrics = liteRtE2bEngine.metrics,
         initialEngine = EngineType.fromId(
             enginePrefs.getString(KEY_SELECTED_ENGINE, EngineType.GEMMA4_LITERT.id)
         ),

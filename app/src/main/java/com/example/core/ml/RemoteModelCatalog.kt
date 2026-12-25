@@ -83,6 +83,22 @@ object RemoteModelCatalog {
         minValidSizeBytes = 500_000_000L,
         recommendedRamGb = 8
     )
+
+    val GEMMA_4_E2B_IT = LiteRtModelSpec(
+        id = "gemma-4-e2b-it",
+        displayName = "Gemma 4 E2B-it",
+        version = "4.0-e2b",
+        architecture = "gemma4_litertlm",
+        license = "Apache-2.0",
+        isCommercialFriendly = true,
+        sourceRepo = "litert-community/gemma-4-E2B-it-litert-lm",
+        sourceUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm",
+        fileName = "gemma-4-E2B-it.litertlm",
+        downloadUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        approxSizeBytes = 2_580_000_000L,
+        minValidSizeBytes = 500_000_000L,
+        recommendedRamGb = 6
+    )
 }
 
 data class LiteRtModelSpec(

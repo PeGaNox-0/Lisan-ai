@@ -331,7 +331,12 @@ class TranslatorViewModel(
                     direction = snapshot.direction,
                     domain = snapshot.domain,
                     sessionOverrides = snapshot.sessionOverrides,
-                    preserveQuotations = snapshot.preserveQuotations
+                    preserveQuotations = snapshot.preserveQuotations,
+                    onPartialText = { partial ->
+                        _uiState.update { current ->
+                            if (current.isTranslating) current.copy(outputText = partial) else current
+                        }
+                    }
                 )
             } catch (cancel: CancellationException) {
                 throw cancel

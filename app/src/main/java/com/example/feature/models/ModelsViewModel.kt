@@ -10,6 +10,7 @@ import com.example.core.ml.InferenceMetrics
 import com.example.core.ml.LiteRtBackendMode
 import com.example.core.ml.LiteRtGemmaEngine
 import com.example.core.ml.LiteRtModelManager
+import com.example.core.ml.LiteRtModelSpec
 import com.example.core.ml.LiteRtTransferState
 import com.example.core.ml.ModelDownloadState
 import com.example.core.ml.ModelDownloader
@@ -31,15 +32,42 @@ data class ModelsUiState(
     val activeModel: ModelMetadataInfo? = null,
     val gemmaModel: ModelMetadataInfo? = null,
     val gemmaInstalledSizeBytes: Long = 0L,
-    val gemmaBackendMode: LiteRtBackendMode = LiteRtBackendMode.AUTO_GPU_CPU,
     val gemmaTransferState: LiteRtTransferState = LiteRtTransferState.Idle,
+    val gemmaE2bModel: ModelMetadataInfo? = null,
+    val gemmaE2bInstalledSizeBytes: Long = 0L,
+    val gemmaE2bTransferState: LiteRtTransferState = LiteRtTransferState.Idle,
+    val gemmaBackendMode: LiteRtBackendMode = LiteRtBackendMode.AUTO_GPU_CPU,
     val status: ModelStatus = ModelStatus.NotBundled,
     val importState: ModelImportState = ModelImportState.Idle,
     val downloadState: ModelDownloadState = ModelDownloadState.Idle,
     val metrics: InferenceMetrics = InferenceMetrics(),
     val integrityResult: Boolean? = null,
     val message: String? = null
-)
+) {
+    val activeLiteRtSpec: LiteRtModelSpec
+        get() = if (selectedEngine == EngineType.GEMMA4_E2B_LITERT) {
+            RemoteModelCatalog.GEMMA_4_E2B_IT
+        } else {
+            RemoteModelCatalog.GEMMA_4_E4B_IT
+        }
+
+    val activeLiteRtModel: ModelMetadataInfo?
+        get() = if (selectedEngine == EngineType.GEMMA4_E2B_LITERT) gemmaE2bModel else gemmaModel
+
+    val activeLiteRtInstalledSizeBytes: Long
+        get() = if (selectedEngine == EngineType.GEMMA4_E2B_LITERT) {
+            gemmaE2bInstalledSizeBytes
+        } else {
+            gemmaInstalledSizeBytes
+        }
+
+    val activeLiteRtTransferState: LiteRtTransferState
+        get() = if (selectedEngine == EngineType.GEMMA4_E2B_LITERT) {
+            gemmaE2bTransferState
+        } else {
+            gemmaTransferState
+        }
+}
 
 class ModelsViewModel(
     private val modelManager: OnnxModelManager,
@@ -47,6 +75,8 @@ class ModelsViewModel(
     private val modelDownloader: ModelDownloader? = null,
     private val liteRtModelManager: LiteRtModelManager? = null,
     private val liteRtGemmaEngine: LiteRtGemmaEngine? = null,
+    private val liteRtE2bModelManager: LiteRtModelManager? = null,
+    private val liteRtE2bEngine: LiteRtGemmaEngine? = null,
     private val switchingEngine: SwitchingTranslationEngine? = null
 ) : ViewModel() {
 
@@ -55,6 +85,7 @@ class ModelsViewModel(
 
     private var onnxDownloadJob: Job? = null
     private var gemmaTransferJob: Job? = null
+    private var gemmaE2bTransferJob: Job? = null
 
     init {
         val statusSource = switchingEngine?.status ?: onnxEngine.status
@@ -96,6 +127,13 @@ class ModelsViewModel(
                 }
             }
         }
+        if (liteRtE2bModelManager != null) {
+            viewModelScope.launch {
+                liteRtE2bModelManager.transferState.collect { transferState ->
+                    _uiState.update { it.copy(gemmaE2bTransferState = transferState) }
+                }
+            }
+        }
         if (liteRtGemmaEngine != null) {
             viewModelScope.launch {
                 liteRtGemmaEngine.backendMode.collect { mode ->
@@ -108,14 +146,13 @@ class ModelsViewModel(
 
     fun refreshModels() {
         viewModelScope.launch {
-            val activeOnnx = modelManager.getActiveModel()
-            val activeGemma = liteRtModelManager?.getActiveModelInfo()
-            val gemmaSize = liteRtModelManager?.getInstalledSizeBytes() ?: 0L
             _uiState.update {
                 it.copy(
-                    activeModel = activeOnnx,
-                    gemmaModel = activeGemma,
-                    gemmaInstalledSizeBytes = gemmaSize
+                    activeModel = modelManager.getActiveModel(),
+                    gemmaModel = liteRtModelManager?.getActiveModelInfo(),
+                    gemmaInstalledSizeBytes = liteRtModelManager?.getInstalledSizeBytes() ?: 0L,
+                    gemmaE2bModel = liteRtE2bModelManager?.getActiveModelInfo(),
+                    gemmaE2bInstalledSizeBytes = liteRtE2bModelManager?.getInstalledSizeBytes() ?: 0L
                 )
             }
         }
@@ -132,63 +169,63 @@ class ModelsViewModel(
     }
 
     fun setGemmaBackendMode(mode: LiteRtBackendMode) {
-        val engine = liteRtGemmaEngine ?: return
         if (_uiState.value.gemmaBackendMode == mode) return
-        engine.setBackendMode(mode)
+        liteRtGemmaEngine?.setBackendMode(mode)
+        liteRtE2bEngine?.setBackendMode(mode)
+        val activeSelected = _uiState.value.selectedEngine
         if (_uiState.value.status is ModelStatus.Ready &&
-            _uiState.value.selectedEngine == EngineType.GEMMA4_LITERT
+            (activeSelected == EngineType.GEMMA4_LITERT || activeSelected == EngineType.GEMMA4_E2B_LITERT)
         ) {
             viewModelScope.launch {
-                engine.initialize()
+                engineForLiteRt(activeSelected)?.initialize()
             }
         }
     }
 
-    fun downloadAndActivateGemma4() {
-        val manager = liteRtModelManager ?: return
-        val engine = liteRtGemmaEngine ?: return
-        if (gemmaTransferJob?.isActive == true) return
-        gemmaTransferJob = viewModelScope.launch {
+    fun downloadAndActivateActiveLiteRt() {
+        val selected = _uiState.value.selectedEngine
+        val isE2b = selected == EngineType.GEMMA4_E2B_LITERT
+        val manager = (if (isE2b) liteRtE2bModelManager else liteRtModelManager) ?: return
+        val engine = (if (isE2b) liteRtE2bEngine else liteRtGemmaEngine) ?: return
+        val spec = if (isE2b) RemoteModelCatalog.GEMMA_4_E2B_IT else RemoteModelCatalog.GEMMA_4_E4B_IT
+        val currentJob = if (isE2b) gemmaE2bTransferJob else gemmaTransferJob
+        if (currentJob?.isActive == true) return
+
+        val job = viewModelScope.launch {
             _uiState.update { it.copy(integrityResult = null, message = null) }
-            val result = manager.downloadAndInstall(RemoteModelCatalog.GEMMA_4_E4B_IT)
+            val result = manager.downloadAndInstall(spec)
             result.fold(
                 onSuccess = { metadata ->
-                    _uiState.update {
-                        it.copy(
-                            gemmaModel = metadata,
-                            gemmaInstalledSizeBytes = manager.getInstalledSizeBytes(),
-                            message = "Installed ${metadata.displayName}"
-                        )
-                    }
-                    switchingEngine?.selectEngine(EngineType.GEMMA4_LITERT, releasePrevious = true)
+                    updateLiteRtState(isE2b, metadata, manager.getInstalledSizeBytes(), "Installed ${metadata.displayName}")
+                    switchingEngine?.selectEngine(selected, releasePrevious = true)
                     engine.initialize()
                 },
                 onFailure = { error ->
                     _uiState.update {
-                        it.copy(message = error.message ?: "Failed to download Gemma 4 E4B-it")
+                        it.copy(message = error.message ?: "Failed to download ${spec.displayName}")
                     }
                 }
             )
         }
+        if (isE2b) gemmaE2bTransferJob = job else gemmaTransferJob = job
     }
 
-    fun importGemma4FromFileUri(uri: Uri) {
-        val manager = liteRtModelManager ?: return
-        val engine = liteRtGemmaEngine ?: return
-        if (gemmaTransferJob?.isActive == true) return
-        gemmaTransferJob = viewModelScope.launch {
+    fun importActiveLiteRtFromFileUri(uri: Uri) {
+        val selected = _uiState.value.selectedEngine
+        val isE2b = selected == EngineType.GEMMA4_E2B_LITERT
+        val manager = (if (isE2b) liteRtE2bModelManager else liteRtModelManager) ?: return
+        val engine = (if (isE2b) liteRtE2bEngine else liteRtGemmaEngine) ?: return
+        val spec = if (isE2b) RemoteModelCatalog.GEMMA_4_E2B_IT else RemoteModelCatalog.GEMMA_4_E4B_IT
+        val currentJob = if (isE2b) gemmaE2bTransferJob else gemmaTransferJob
+        if (currentJob?.isActive == true) return
+
+        val job = viewModelScope.launch {
             _uiState.update { it.copy(integrityResult = null, message = null) }
-            val result = manager.importModelFromFileUri(uri, RemoteModelCatalog.GEMMA_4_E4B_IT)
+            val result = manager.importModelFromFileUri(uri, spec)
             result.fold(
                 onSuccess = { metadata ->
-                    _uiState.update {
-                        it.copy(
-                            gemmaModel = metadata,
-                            gemmaInstalledSizeBytes = manager.getInstalledSizeBytes(),
-                            message = "Imported ${metadata.displayName}"
-                        )
-                    }
-                    switchingEngine?.selectEngine(EngineType.GEMMA4_LITERT, releasePrevious = true)
+                    updateLiteRtState(isE2b, metadata, manager.getInstalledSizeBytes(), "Imported ${metadata.displayName}")
+                    switchingEngine?.selectEngine(selected, releasePrevious = true)
                     engine.initialize()
                 },
                 onFailure = { error ->
@@ -198,26 +235,28 @@ class ModelsViewModel(
                 }
             )
         }
+        if (isE2b) gemmaE2bTransferJob = job else gemmaTransferJob = job
     }
 
-    fun cancelGemmaTransfer() {
-        gemmaTransferJob?.cancel()
-        gemmaTransferJob = null
+    fun cancelActiveLiteRtTransfer() {
+        if (_uiState.value.selectedEngine == EngineType.GEMMA4_E2B_LITERT) {
+            gemmaE2bTransferJob?.cancel()
+            gemmaE2bTransferJob = null
+        } else {
+            gemmaTransferJob?.cancel()
+            gemmaTransferJob = null
+        }
     }
 
-    fun deleteGemma4Model() {
-        val manager = liteRtModelManager ?: return
-        val engine = liteRtGemmaEngine ?: return
+    fun deleteActiveLiteRtModel() {
+        val isE2b = _uiState.value.selectedEngine == EngineType.GEMMA4_E2B_LITERT
+        val manager = (if (isE2b) liteRtE2bModelManager else liteRtModelManager) ?: return
+        val engine = (if (isE2b) liteRtE2bEngine else liteRtGemmaEngine) ?: return
+        val spec = if (isE2b) RemoteModelCatalog.GEMMA_4_E2B_IT else RemoteModelCatalog.GEMMA_4_E4B_IT
         viewModelScope.launch {
             engine.release()
             manager.deleteActiveModel()
-            _uiState.update {
-                it.copy(
-                    gemmaModel = null,
-                    gemmaInstalledSizeBytes = 0L,
-                    message = "Removed Gemma 4 E4B-it model file."
-                )
-            }
+            updateLiteRtState(isE2b, null, 0L, "Removed ${spec.displayName} model file.")
         }
     }
 
@@ -286,8 +325,9 @@ class ModelsViewModel(
 
     fun initializeRuntime() {
         viewModelScope.launch {
-            when (_uiState.value.selectedEngine) {
-                EngineType.GEMMA4_LITERT -> (liteRtGemmaEngine ?: onnxEngine).initialize()
+            when (val selected = _uiState.value.selectedEngine) {
+                EngineType.GEMMA4_LITERT,
+                EngineType.GEMMA4_E2B_LITERT -> (engineForLiteRt(selected) ?: onnxEngine).initialize()
                 EngineType.SMALL100_ONNX -> onnxEngine.initialize()
             }
         }
@@ -303,9 +343,36 @@ class ModelsViewModel(
 
     fun releaseRuntime() {
         viewModelScope.launch {
-            when (_uiState.value.selectedEngine) {
-                EngineType.GEMMA4_LITERT -> (liteRtGemmaEngine ?: onnxEngine).release()
+            when (val selected = _uiState.value.selectedEngine) {
+                EngineType.GEMMA4_LITERT,
+                EngineType.GEMMA4_E2B_LITERT -> (engineForLiteRt(selected) ?: onnxEngine).release()
                 EngineType.SMALL100_ONNX -> onnxEngine.release()
+            }
+        }
+    }
+
+    private fun engineForLiteRt(type: EngineType): LiteRtGemmaEngine? =
+        if (type == EngineType.GEMMA4_E2B_LITERT) liteRtE2bEngine else liteRtGemmaEngine
+
+    private fun updateLiteRtState(
+        isE2b: Boolean,
+        metadata: ModelMetadataInfo?,
+        sizeBytes: Long,
+        message: String
+    ) {
+        _uiState.update { state ->
+            if (isE2b) {
+                state.copy(
+                    gemmaE2bModel = metadata,
+                    gemmaE2bInstalledSizeBytes = sizeBytes,
+                    message = message
+                )
+            } else {
+                state.copy(
+                    gemmaModel = metadata,
+                    gemmaInstalledSizeBytes = sizeBytes,
+                    message = message
+                )
             }
         }
     }

@@ -42,6 +42,17 @@ class Gemma4IntegrationTest {
             spec.downloadUrl
         )
         assertTrue(spec.approxSizeBytes > 3_000_000_000L)
+
+        val e2b = RemoteModelCatalog.GEMMA_4_E2B_IT
+        assertEquals("gemma-4-e2b-it", e2b.id)
+        assertEquals("Apache-2.0", e2b.license)
+        assertTrue(e2b.isCommercialFriendly)
+        assertEquals("gemma-4-E2B-it.litertlm", e2b.fileName)
+        assertEquals(
+            "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+            e2b.downloadUrl
+        )
+        assertTrue(e2b.approxSizeBytes in 2_000_000_000L..3_000_000_000L)
     }
 
     @Test
@@ -119,7 +130,8 @@ class Gemma4IntegrationTest {
 
     @Test
     fun `switching engine delegates status translate and releases previous engine`() = runTest {
-        val gemma = FakeEngine("Gemma 4", "gemma-out")
+        val gemma = FakeEngine("Gemma 4 E4B", "gemma-e4b-out")
+        val gemmaE2b = FakeEngine("Gemma 4 E2B", "gemma-e2b-out")
         val onnx = FakeEngine("SMaLL-100", "onnx-out")
         var persisted: EngineType? = null
 
@@ -128,6 +140,8 @@ class Gemma4IntegrationTest {
             onnxEngine = onnx,
             gemmaMetrics = MutableStateFlow(InferenceMetrics(activeProvider = "LiteRT-LM GPU")),
             onnxMetrics = MutableStateFlow(InferenceMetrics(activeProvider = "CPU + XNNPACK")),
+            gemmaE2bEngine = gemmaE2b,
+            gemmaE2bMetrics = MutableStateFlow(InferenceMetrics(activeProvider = "LiteRT-LM GPU (E2B)")),
             initialEngine = EngineType.GEMMA4_LITERT,
             onPersistEngineType = { persisted = it }
         )
@@ -140,12 +154,21 @@ class Gemma4IntegrationTest {
 
         switcher.initialize()
         assertTrue(gemma.initialized)
+        assertFalse(gemmaE2b.initialized)
         assertFalse(onnx.initialized)
-        assertEquals("gemma-out", switcher.translate(request).getOrThrow().translatedText)
+        assertEquals("gemma-e4b-out", switcher.translate(request).getOrThrow().translatedText)
+
+        switcher.selectEngine(EngineType.GEMMA4_E2B_LITERT, releasePrevious = true)
+        assertEquals(EngineType.GEMMA4_E2B_LITERT, persisted)
+        assertTrue(gemma.released)
+
+        switcher.initialize()
+        assertTrue(gemmaE2b.initialized)
+        assertEquals("gemma-e2b-out", switcher.translate(request).getOrThrow().translatedText)
 
         switcher.selectEngine(EngineType.SMALL100_ONNX, releasePrevious = true)
         assertEquals(EngineType.SMALL100_ONNX, persisted)
-        assertTrue(gemma.released)
+        assertTrue(gemmaE2b.released)
 
         switcher.initialize()
         assertTrue(onnx.initialized)

@@ -123,7 +123,8 @@ class DomainTranslationPipeline(
         domain: TranslationDomain,
         sessionOverrides: Map<String, String> = emptyMap(),
         preserveQuotations: Boolean = false,
-        usePlaceholderMasking: Boolean = false
+        usePlaceholderMasking: Boolean = false,
+        onPartialText: ((String) -> Unit)? = null
     ): Result<PipelineTranslationResult> = withContext(Dispatchers.Default) {
         try {
             val prepStart = System.currentTimeMillis()
@@ -146,14 +147,17 @@ class DomainTranslationPipeline(
             val prepMs = (System.currentTimeMillis() - prepStart).coerceAtLeast(0L)
 
             val inferStart = System.currentTimeMillis()
-            val engineResult = engine.translate(
-                TranslationRequest(
-                    text = modelInputText,
-                    direction = direction,
-                    domain = domain,
-                    terminologyHints = hints
-                )
-            ).getOrThrow()
+            val request = TranslationRequest(
+                text = modelInputText,
+                direction = direction,
+                domain = domain,
+                terminologyHints = hints
+            )
+            val engineResult = if (onPartialText != null && !usePlaceholderMasking) {
+                engine.translateStreaming(request, onPartialText).getOrThrow()
+            } else {
+                engine.translate(request).getOrThrow()
+            }
             val inferMs = (System.currentTimeMillis() - inferStart).coerceAtLeast(0L)
 
             val postStart = System.currentTimeMillis()

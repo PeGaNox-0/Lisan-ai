@@ -13,6 +13,7 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -35,11 +36,12 @@ import java.util.concurrent.Executors
  */
 class LiteRtGemmaEngine(
     private val context: Context,
-    private val modelManager: LiteRtModelManager
+    private val modelManager: LiteRtModelManager,
+    private val modelSpec: LiteRtModelSpec = RemoteModelCatalog.GEMMA_4_E4B_IT
 ) : TranslationEngine {
 
     private val engineExecutor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "lisan-litertlm-engine").apply { isDaemon = true }
+        Thread(runnable, "lisan-litertlm-${modelSpec.id}").apply { isDaemon = true }
     }
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
     private val mutex = Mutex()
@@ -47,7 +49,7 @@ class LiteRtGemmaEngine(
     private var engine: Engine? = null
     private var loadedModelPath: String? = null
     private var loadedBackendMode: LiteRtBackendMode? = null
-    private var activeModelVersion: String = RemoteModelCatalog.GEMMA_4_E4B_IT.version
+    private var activeModelVersion: String = modelSpec.version
     private var activeBackendLabel: String = "Unloaded"
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -96,12 +98,28 @@ class LiteRtGemmaEngine(
                 val cachePath = context.cacheDir.path
 
                 val (initializedEngine, providerLabel) = if (requestedMode == LiteRtBackendMode.AUTO_GPU_CPU) {
-                    try {
-                        val gpuEngine = tryInitEngine(modelFile.absolutePath, cachePath, Backend.GPU())
-                        gpuEngine to "LiteRT-LM GPU (OpenCL)"
-                    } catch (_: Throwable) {
-                        val cpuEngine = tryInitEngine(modelFile.absolutePath, cachePath, Backend.CPU())
-                        cpuEngine to "LiteRT-LM CPU (Fallback)"
+                    var gpuError: Throwable? = null
+                    val gpuAttempt = try {
+                        tryInitEngine(modelFile.absolutePath, cachePath, Backend.GPU())
+                    } catch (err: Throwable) {
+                        gpuError = err
+                        null
+                    }
+                    if (gpuAttempt != null) {
+                        gpuAttempt to "LiteRT-LM GPU (OpenCL)"
+                    } else {
+                        try {
+                            val cpuEngine = tryInitEngine(modelFile.absolutePath, cachePath, Backend.CPU())
+                            cpuEngine to "LiteRT-LM CPU (Fallback)"
+                        } catch (cpuErr: Throwable) {
+                            val detail = buildString {
+                                append("GPU failed: ")
+                                append(gpuError?.message?.lineSequence()?.lastOrNull()?.trim() ?: gpuError?.javaClass?.simpleName ?: "unknown")
+                                append(" | CPU failed: ")
+                                append(cpuErr.message?.trim() ?: cpuErr.javaClass.simpleName)
+                            }
+                            throw IllegalStateException(detail, cpuErr)
+                        }
                     }
                 } else {
                     val cpuEngine = tryInitEngine(modelFile.absolutePath, cachePath, Backend.CPU())
@@ -109,8 +127,8 @@ class LiteRtGemmaEngine(
                 }
 
                 val meta = modelManager.getActiveModelInfo()
-                activeModelVersion = meta?.version ?: RemoteModelCatalog.GEMMA_4_E4B_IT.version
-                val displayName = meta?.displayName ?: RemoteModelCatalog.GEMMA_4_E4B_IT.displayName
+                activeModelVersion = meta?.version ?: modelSpec.version
+                val displayName = meta?.displayName ?: modelSpec.displayName
 
                 engine = initializedEngine
                 loadedModelPath = modelFile.absolutePath
@@ -137,11 +155,22 @@ class LiteRtGemmaEngine(
     }
 
     override suspend fun translate(request: TranslationRequest): Result<TranslationResult> =
+        executeTranslation(request = request, onPartialText = null)
+
+    override suspend fun translateStreaming(
+        request: TranslationRequest,
+        onPartialText: (String) -> Unit
+    ): Result<TranslationResult> = executeTranslation(request = request, onPartialText = onPartialText)
+
+    private suspend fun executeTranslation(
+        request: TranslationRequest,
+        onPartialText: ((String) -> Unit)?
+    ): Result<TranslationResult> =
         withContext(engineDispatcher) {
             mutex.withLock {
                 val activeEngine = engine
                     ?: return@withLock Result.failure(
-                        IllegalStateException("Gemma 4 E4B-it is not initialized yet. Open Models to download or initialize it.")
+                        IllegalStateException("${modelSpec.displayName} is not initialized yet. Open Models to download or initialize it.")
                     )
 
                 if (!isDirectionSupported(request.direction)) {
@@ -157,22 +186,41 @@ class LiteRtGemmaEngine(
                     target = request.direction.target
                 )
                 val userPrompt = GemmaTranslationPromptBuilder.buildUserPrompt(request)
+                val dynamicMaxOutput = (request.text.length * 2 + 128).coerceIn(192, 1536)
 
                 var conversation: Conversation? = null
                 try {
                     val config = ConversationConfig(
                         systemInstruction = Contents.of(systemPrompt),
+                        // Deterministic greedy decoding avoids top-K/top-P overhead during translation.
                         samplerConfig = SamplerConfig(
-                            topK = 10,
-                            topP = 0.9,
-                            temperature = 0.2
-                        )
+                            topK = 1,
+                            topP = 1.0,
+                            temperature = 0.0
+                        ),
+                        // Disable hidden reasoning/thought tokens for dramatically faster translation.
+                        thinkingConfig = ThinkingConfig(
+                            enableThinking = false,
+                            thinkingTokenBudget = 0
+                        ),
+                        maxOutputToken = dynamicMaxOutput
                     )
                     conversation = activeEngine.createConversation(config)
                     val outputBuilder = StringBuilder()
+                    var lastEmitMs = 0L
 
                     conversation.sendMessageAsync(userPrompt).collect { chunk ->
                         outputBuilder.append(chunk.toString())
+                        if (onPartialText != null) {
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= STREAM_EMIT_INTERVAL_MS) {
+                                lastEmitMs = now
+                                val partial = GemmaTranslationPromptBuilder.cleanModelOutput(outputBuilder.toString())
+                                if (partial.isNotEmpty()) {
+                                    onPartialText(partial)
+                                }
+                            }
+                        }
                     }
 
                     val cleaned = GemmaTranslationPromptBuilder.cleanModelOutput(outputBuilder.toString())
@@ -224,6 +272,7 @@ class LiteRtGemmaEngine(
         val config = EngineConfig(
             modelPath = modelPath,
             backend = backend,
+            maxNumTokens = DEFAULT_MAX_NUM_TOKENS,
             cacheDir = cachePath
         )
         val candidate = Engine(config)
@@ -252,5 +301,7 @@ class LiteRtGemmaEngine(
     companion object {
         private const val PREFS_NAME = "lisan_engine_prefs"
         private const val KEY_BACKEND_MODE = "litert_backend_mode"
+        private const val DEFAULT_MAX_NUM_TOKENS = 2048
+        private const val STREAM_EMIT_INTERVAL_MS = 60L
     }
 }

@@ -18,43 +18,23 @@ object GemmaTranslationPromptBuilder {
         target: SupportedLanguage
     ): String {
         val domainRules = when (domain) {
-            TranslationDomain.RELIGIOUS -> buildString {
-                append("Domain: Religious & Islamic texts.\n")
-                append("- Use accurate, dignified, scholarly theological terminology.\n")
-                append("- Preserve Quranic/Hadith references, chapter/verse numbers, honorifics, and citations faithfully.\n")
-                append("- Do NOT invent tafsir, fatwas, commentaries, or unstated sources.")
-            }
+            TranslationDomain.RELIGIOUS ->
+                "Domain: Religious & Islamic texts. Use accurate scholarly terms; preserve Quran/Hadith refs, numbers, honorifics. Never invent tafsir or fatwas."
 
-            TranslationDomain.NEWS -> buildString {
-                append("Domain: News & Journalism.\n")
-                append("- Use a clear, neutral, factual journalistic register.\n")
-                append("- Preserve proper names, official titles, organizations, dates, numbers, and attribution verbs exactly.\n")
-                append("- Do NOT editorialize, summarize, or omit facts.")
-            }
+            TranslationDomain.NEWS ->
+                "Domain: News & Journalism. Neutral factual tone; preserve names, titles, organizations, dates, numbers, and attribution."
 
-            TranslationDomain.GENERAL -> buildString {
-                append("Domain: General-purpose translation.\n")
-                append("- Produce natural, idiomatic, faithful phrasing that matches the source tone.\n")
-                append("- Preserve numbers, dates, URLs, emails, and formatting faithfully.")
-            }
+            TranslationDomain.GENERAL ->
+                "Domain: General translation. Natural, faithful tone; preserve numbers, dates, URLs, and formatting."
         }
 
-        val targetScriptNote = if (target == SupportedLanguage.ARABIC) {
-            "- Write fluent Modern Standard Arabic (الفصحى) matching the source register."
+        val targetNote = if (target == SupportedLanguage.ARABIC) {
+            "Use fluent Modern Standard Arabic."
         } else {
-            "- Write natural, grammatically accurate ${target.displayName}."
+            "Use natural ${target.displayName}."
         }
 
-        return buildString {
-            append("You are Lisan AI, a precise offline translator specializing in ${source.displayName} to ${target.displayName}.\n")
-            append(domainRules)
-            append('\n')
-            append(targetScriptNote)
-            append('\n')
-            append("- Follow any provided preferred glossary translations when contextually appropriate.\n")
-            append("- Preserve paragraph breaks.\n")
-            append("- Output ONLY the final ${target.displayName} translation. Do not include explanations, labels, notes, markdown fences, or surrounding quotes.")
-        }
+        return "Lisan AI translator (${source.displayName} to ${target.displayName}). $domainRules $targetNote Follow glossary terms. Preserve paragraphs. Output ONLY the translation."
     }
 
     fun buildUserPrompt(request: TranslationRequest): String {

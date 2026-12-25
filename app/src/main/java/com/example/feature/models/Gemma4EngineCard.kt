@@ -62,7 +62,11 @@ fun Gemma4EngineCard(
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val transfer = state.gemmaTransferState
+    val spec = state.activeLiteRtSpec
+    val installedModel = state.activeLiteRtModel
+    val installedSizeBytes = state.activeLiteRtInstalledSizeBytes
+    val transfer = state.activeLiteRtTransferState
+    val approxSizeGb = spec.approxSizeBytes / 1_000_000_000.0
     val isBusy = transfer is LiteRtTransferState.Downloading ||
         transfer is LiteRtTransferState.Importing ||
         transfer is LiteRtTransferState.Preparing
@@ -88,7 +92,7 @@ fun Gemma4EngineCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = stringResource(R.string.models_gemma4_section),
+                    text = "${spec.displayName} (LiteRT-LM)",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -97,15 +101,15 @@ fun Gemma4EngineCard(
                 statusBadge(state.status)
             }
 
-            state.gemmaModel?.let { model ->
+            installedModel?.let { model ->
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "${model.displayName} • ${model.license}",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (state.gemmaInstalledSizeBytes > 0L) {
-                        val sizeGb = state.gemmaInstalledSizeBytes / (1024.0 * 1024.0 * 1024.0)
+                    if (installedSizeBytes > 0L) {
+                        val sizeGb = installedSizeBytes / (1024.0 * 1024.0 * 1024.0)
                         Text(
                             text = stringResource(R.string.models_gemma4_installed_size, sizeGb),
                             style = MaterialTheme.typography.labelSmall,
@@ -216,11 +220,19 @@ fun Gemma4EngineCard(
                 }
 
                 is LiteRtTransferState.Completed -> {
-                    Text(
-                        text = stringResource(R.string.models_download_done),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    if (state.status is ModelStatus.Ready) {
+                        Text(
+                            text = stringResource(R.string.models_download_done),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else if (state.status !is ModelStatus.Error && state.status !is ModelStatus.Initializing) {
+                        Text(
+                            text = stringResource(R.string.models_download_saved_pending_init),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 is LiteRtTransferState.Cancelled -> {
@@ -242,94 +254,30 @@ fun Gemma4EngineCard(
                 LiteRtTransferState.Idle -> Unit
             }
 
-            if (isBusy) {
-                OutlinedButton(
-                    onClick = onCancelTransfer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("gemma4_cancel_transfer_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Cancel,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.models_download_cancel),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            } else {
-                Button(
-                    onClick = onDownloadClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("gemma4_download_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 13.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CloudDownload,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.models_gemma4_download_button))
-                }
-
-                Text(
-                    text = stringResource(R.string.models_gemma4_source_meta),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = stringResource(R.string.models_gemma4_source_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            OutlinedButton(
-                onClick = onImportFileClick,
-                enabled = !isBusy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("gemma4_import_button"),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(vertical = 13.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.FolderOpen,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.models_gemma4_import_button))
-            }
-
-            if (state.gemmaModel != null && !isBusy) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
+            if (installedModel != null && !isBusy) {
+                if (state.status !is ModelStatus.Ready) {
+                    Button(
                         onClick = onInitializeClick,
                         enabled = state.status !is ModelStatus.Initializing,
-                        modifier = Modifier.testTag("gemma4_init_button")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("gemma4_init_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(vertical = 13.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.models_init_button))
                     }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (state.status is ModelStatus.Ready) {
                         OutlinedButton(
                             onClick = onReleaseClick,
@@ -362,14 +310,121 @@ fun Gemma4EngineCard(
                     }
                 }
             }
+
+            if (isBusy) {
+                OutlinedButton(
+                    onClick = onCancelTransfer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("gemma4_cancel_transfer_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Cancel,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.models_download_cancel),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            } else if (installedModel == null) {
+                Button(
+                    onClick = onDownloadClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("gemma4_download_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 13.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CloudDownload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(String.format(Locale.US, "Download & Activate (~%.2f GB)", approxSizeGb))
+                }
+
+                Text(
+                    text = String.format(
+                        Locale.US,
+                        "Source: %s (%s) • ~%.2f GB",
+                        spec.sourceRepo,
+                        spec.license,
+                        approxSizeGb
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Text(
+                    text = String.format(
+                        Locale.US,
+                        "Use Wi-Fi and ensure ~%.1f+ GB free storage (%d+ GB RAM recommended). Translation runs 100%% offline afterward with GPU acceleration and automatic CPU fallback.",
+                        approxSizeGb + 0.5,
+                        spec.recommendedRamGb
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                OutlinedButton(
+                    onClick = onDownloadClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("gemma4_download_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CloudDownload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(String.format(Locale.US, "Re-download Model (~%.2f GB)", approxSizeGb))
+                }
+            }
+
+            OutlinedButton(
+                onClick = onImportFileClick,
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("gemma4_import_button"),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 13.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.FolderOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.models_gemma4_import_button))
+            }
         }
     }
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.models_gemma4_delete_title)) },
-            text = { Text(stringResource(R.string.models_gemma4_delete_body)) },
+            title = { Text("Delete ${spec.displayName}?") },
+            text = {
+                Text(
+                    String.format(
+                        Locale.US,
+                        "This removes the local %s file (~%.2f GB) from device storage. You can download or import it again anytime.",
+                        spec.fileName,
+                        approxSizeGb
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

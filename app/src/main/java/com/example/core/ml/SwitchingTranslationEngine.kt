@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 
 enum class EngineType(val id: String, val displayName: String) {
     GEMMA4_LITERT("gemma4_litert", "Gemma 4 E4B-it"),
+    GEMMA4_E2B_LITERT("gemma4_e2b_litert", "Gemma 4 E2B-it"),
     SMALL100_ONNX("small100_onnx", "SMaLL-100 INT8");
 
     companion object {
@@ -27,9 +28,9 @@ enum class EngineType(val id: String, val displayName: String) {
 }
 
 /**
- * Facade [TranslationEngine] that lets Lisan AI switch cleanly between the primary
- * Gemma 4 E4B-it (LiteRT-LM) engine and the lightweight SMaLL-100 (ONNX Runtime) engine
- * while exposing unified live [status] and [metrics] streams to all ViewModels.
+ * Facade [TranslationEngine] switching cleanly between Gemma 4 E4B-it (quality),
+ * Gemma 4 E2B-it (fast LiteRT-LM), and SMaLL-100 INT8 (lightweight ONNX fallback),
+ * exposing unified live [status] and [metrics] streams to all ViewModels.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SwitchingTranslationEngine(
@@ -37,6 +38,8 @@ class SwitchingTranslationEngine(
     private val onnxEngine: TranslationEngine,
     private val gemmaMetrics: StateFlow<InferenceMetrics> = MutableStateFlow(InferenceMetrics()),
     private val onnxMetrics: StateFlow<InferenceMetrics> = MutableStateFlow(InferenceMetrics()),
+    private val gemmaE2bEngine: TranslationEngine = gemmaEngine,
+    private val gemmaE2bMetrics: StateFlow<InferenceMetrics> = gemmaMetrics,
     initialEngine: EngineType = EngineType.GEMMA4_LITERT,
     private val onPersistEngineType: (EngineType) -> Unit = {}
 ) : TranslationEngine {
@@ -47,12 +50,7 @@ class SwitchingTranslationEngine(
     val selectedEngine: StateFlow<EngineType> = _selectedEngine.asStateFlow()
 
     override val status: StateFlow<ModelStatus> = _selectedEngine
-        .flatMapLatest { type ->
-            when (type) {
-                EngineType.GEMMA4_LITERT -> gemmaEngine.status
-                EngineType.SMALL100_ONNX -> onnxEngine.status
-            }
-        }
+        .flatMapLatest { type -> engineFor(type).status }
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
@@ -60,20 +58,11 @@ class SwitchingTranslationEngine(
         )
 
     val metrics: StateFlow<InferenceMetrics> = _selectedEngine
-        .flatMapLatest { type ->
-            when (type) {
-                EngineType.GEMMA4_LITERT -> gemmaMetrics
-                EngineType.SMALL100_ONNX -> onnxMetrics
-            }
-        }
+        .flatMapLatest { type -> metricsFor(type) }
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
-            initialValue = if (initialEngine == EngineType.GEMMA4_LITERT) {
-                gemmaMetrics.value
-            } else {
-                onnxMetrics.value
-            }
+            initialValue = metricsFor(initialEngine).value
         )
 
     override fun isDirectionSupported(direction: TranslationDirection): Boolean =
@@ -94,6 +83,11 @@ class SwitchingTranslationEngine(
     override suspend fun translate(request: TranslationRequest): Result<TranslationResult> =
         currentEngine().translate(request)
 
+    override suspend fun translateStreaming(
+        request: TranslationRequest,
+        onPartialText: (String) -> Unit
+    ): Result<TranslationResult> = currentEngine().translateStreaming(request, onPartialText)
+
     override suspend fun release() {
         currentEngine().release()
     }
@@ -102,6 +96,13 @@ class SwitchingTranslationEngine(
 
     private fun engineFor(type: EngineType): TranslationEngine = when (type) {
         EngineType.GEMMA4_LITERT -> gemmaEngine
+        EngineType.GEMMA4_E2B_LITERT -> gemmaE2bEngine
         EngineType.SMALL100_ONNX -> onnxEngine
+    }
+
+    private fun metricsFor(type: EngineType): StateFlow<InferenceMetrics> = when (type) {
+        EngineType.GEMMA4_LITERT -> gemmaMetrics
+        EngineType.GEMMA4_E2B_LITERT -> gemmaE2bMetrics
+        EngineType.SMALL100_ONNX -> onnxMetrics
     }
 }

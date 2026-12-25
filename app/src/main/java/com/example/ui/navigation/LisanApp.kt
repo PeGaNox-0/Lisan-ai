@@ -126,6 +126,8 @@ fun LisanApp(
                         modelDownloader = services.modelDownloader,
                         liteRtModelManager = services.liteRtModelManager,
                         liteRtGemmaEngine = services.liteRtGemmaEngine,
+                        liteRtE2bModelManager = services.liteRtE2bModelManager,
+                        liteRtE2bEngine = services.liteRtE2bEngine,
                         switchingEngine = services.translationEngine
                     ) as T
                 }
